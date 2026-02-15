@@ -141,11 +141,14 @@ backend:
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: true
         agent: "main"
         comment: "Implemented and tested via curl - returns order with items and product details"
+      - working: true
+        agent: "testing"
+        comment: "✅ Thoroughly tested - Returns complete order details with correct structure (id, customer_name, phone, address, total_price, status, created_at, items). Order items include product details and pricing. Correctly returns 404 with descriptive error for non-existent orders."
 
   - task: "Database models - Category, Product, Order, OrderItem"
     implemented: true
