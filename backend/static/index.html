@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Savoria - Premium Restaurant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            900: '#0a0a0a',
+                            800: '#141414',
+                            700: '#1f1f1f',
+                            600: '#2a2a2a',
+                            500: '#3d3d3d',
+                        },
+                        accent: {
+                            orange: '#ff6b35',
+                            red: '#e63946',
+                            amber: '#ffb703',
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1f1f1f; }
+        ::-webkit-scrollbar-thumb { background: #3d3d3d; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #ff6b35; }
+        
+        /* Smooth scroll */
+        html { scroll-behavior: smooth; }
+        
+        /* Category nav active state */
+        .category-btn.active {
+            background: linear-gradient(135deg, #ff6b35, #e63946);
+            color: white;
+        }
+        
+        /* Card hover effect */
+        .product-card {
+            transition: all 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(255, 107, 53, 0.15);
+        }
+        
+        /* Add to cart button animation */
+        .add-btn {
+            transition: all 0.2s ease;
+        }
+        .add-btn:hover {
+            transform: scale(1.05);
+        }
+        .add-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* Cart slide animation */
+        .cart-panel {
+            transition: transform 0.3s ease;
+        }
+        .cart-panel.hidden {
+            transform: translateX(100%);
+        }
+        
+        /* Notification toast */
+        .toast {
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid #3d3d3d;
+            border-top: 3px solid #ff6b35;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Status badge colors */
+        .status-pending { background: #ffb703; color: #0a0a0a; }
+        .status-cooking { background: #ff6b35; color: white; }
+        .status-shipping { background: #3b82f6; color: white; }
+        .status-completed { background: #22c55e; color: white; }
+    </style>
+</head>
+<body class="bg-dark-900 text-white min-h-screen">
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-dark-900/95 backdrop-blur-md border-b border-dark-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-2">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-accent-orange to-accent-red flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold bg-gradient-to-r from-accent-orange to-accent-red bg-clip-text text-transparent">SAVORIA</span>
+                </div>
+                
+                <!-- Navigation -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="#menu" class="text-gray-300 hover:text-accent-orange transition-colors">Menu</a>
+                    <button onclick="openOrderTracker()" class="text-gray-300 hover:text-accent-orange transition-colors">Track Order</button>
+                </nav>
+                
+                <!-- Cart Button -->
+                <button onclick="toggleCart()" class="relative p-2 rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    <span id="cart-count" class="absolute -top-1 -right-1 w-5 h-5 bg-accent-orange text-white text-xs font-bold rounded-full flex items-center justify-center hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto text-center">
+            <h1 class="text-4xl md:text-6xl font-extrabold mb-4">
+                <span class="bg-gradient-to-r from-accent-orange via-accent-red to-accent-amber bg-clip-text text-transparent">
+                    Delicious Food,
+                </span>
+                <br>
+                <span class="text-white">Delivered Fresh</span>
+            </h1>
+            <p class="text-gray-400 text-lg md:text-xl max-w-2xl mx-auto mb-8">
+                Experience culinary excellence with our handcrafted dishes made from the finest ingredients.
+            </p>
+            <a href="#menu" class="inline-flex items-center px-8 py-3 bg-gradient-to-r from-accent-orange to-accent-red rounded-full text-white font-semibold hover:shadow-lg hover:shadow-accent-orange/30 transition-all">
+                Explore Menu
+                <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </a>
+        </div>
+    </section>
+
+    <!-- Category Navigation (Sticky) -->
+    <nav id="category-nav" class="sticky top-16 z-40 bg-dark-800/95 backdrop-blur-md border-y border-dark-600 py-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div id="categories-container" class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                <!-- Categories will be populated here -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Menu Section -->
+    <main id="menu" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Loading State -->
+        <div id="loading" class="flex items-center justify-center py-20">
+            <div class="spinner"></div>
+        </div>
+        
+        <!-- Menu Content -->
+        <div id="menu-content" class="hidden space-y-12">
+            <!-- Category sections will be populated here -->
+        </div>
+        
+        <!-- Error State -->
+        <div id="error-state" class="hidden text-center py-20">
+            <svg class="w-16 h-16 mx-auto text-accent-red mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <h3 class="text-xl font-semibold mb-2">Failed to load menu</h3>
+            <p class="text-gray-400 mb-4">Please try again later</p>
+            <button onclick="loadMenu()" class="px-6 py-2 bg-accent-orange rounded-lg hover:bg-accent-red transition-colors">Retry</button>
+        </div>
+    </main>
+
+    <!-- Cart Overlay -->
+    <div id="cart-overlay" class="fixed inset-0 bg-black/60 z-50 hidden" onclick="toggleCart()"></div>
+    
+    <!-- Cart Panel -->
+    <aside id="cart-panel" class="cart-panel fixed top-0 right-0 bottom-0 w-full max-w-md bg-dark-800 z-50 hidden transform translate-x-full overflow-hidden flex flex-col">
+        <!-- Cart Header -->
+        <div class="flex items-center justify-between p-4 border-b border-dark-600">
+            <h2 class="text-xl font-bold">Your Cart</h2>
+            <button onclick="toggleCart()" class="p-2 hover:bg-dark-600 rounded-lg transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Cart Items -->
+        <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- Cart items will be populated here -->
+        </div>
+        
+        <!-- Empty Cart State -->
+        <div id="empty-cart" class="flex-1 flex items-center justify-center">
+            <div class="text-center">
+                <svg class="w-20 h-20 mx-auto text-dark-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                </svg>
+                <p class="text-gray-400">Your cart is empty</p>
+            </div>
+        </div>
+        
+        <!-- Cart Footer -->
+        <div id="cart-footer" class="hidden border-t border-dark-600 p-4 space-y-4">
+            <div class="flex justify-between text-lg font-semibold">
+                <span>Total</span>
+                <span id="cart-total" class="text-accent-orange">$0.00</span>
+            </div>
+            <button onclick="openCheckout()" class="w-full py-3 bg-gradient-to-r from-accent-orange to-accent-red rounded-lg font-semibold hover:shadow-lg hover:shadow-accent-orange/30 transition-all">
+                Proceed to Checkout
+            </button>
+        </div>
+    </aside>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+        <div class="bg-dark-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <!-- Checkout Header -->
+            <div class="flex items-center justify-between p-4 border-b border-dark-600">
+                <h2 class="text-xl font-bold">Checkout</h2>
+                <button onclick="closeCheckout()" class="p-2 hover:bg-dark-600 rounded-lg transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <!-- Checkout Form -->
+            <form id="checkout-form" class="p-4 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Full Name</label>
+                    <input type="text" id="customer-name" required minlength="2" maxlength="200"
+                        class="w-full px-4 py-3 bg-dark-700 border border-dark-500 rounded-lg focus:border-accent-orange focus:ring-1 focus:ring-accent-orange outline-none transition-colors"
+                        placeholder="John Doe">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Phone Number</label>
+                    <input type="tel" id="customer-phone" required minlength="10" maxlength="20"
+                        class="w-full px-4 py-3 bg-dark-700 border border-dark-500 rounded-lg focus:border-accent-orange focus:ring-1 focus:ring-accent-orange outline-none transition-colors"
+                        placeholder="+1 (555) 123-4567">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-1">Delivery Address</label>
+                    <textarea id="customer-address" required minlength="10" rows="3"
+                        class="w-full px-4 py-3 bg-dark-700 border border-dark-500 rounded-lg focus:border-accent-orange focus:ring-1 focus:ring-accent-orange outline-none transition-colors resize-none"
+                        placeholder="123 Main St, Apt 4B, City, State 12345"></textarea>
+                </div>
+                
+                <!-- Order Summary -->
+                <div class="bg-dark-700 rounded-lg p-4">
+                    <h3 class="font-semibold mb-3">Order Summary</h3>
+                    <div id="checkout-items" class="space-y-2 text-sm text-gray-300 max-h-40 overflow-y-auto">
+                        <!-- Items will be populated here -->
+                    </div>
+                    <div class="border-t border-dark-500 mt-3 pt-3 flex justify-between font-bold text-lg">
+                        <span>Total</span>
+                        <span id="checkout-total" class="text-accent-orange">$0.00</span>
+                    </div>
+                </div>
+                
+                <button type="submit" id="submit-order-btn"
+                    class="w-full py-3 bg-gradient-to-r from-accent-orange to-accent-red rounded-lg font-semibold hover:shadow-lg hover:shadow-accent-orange/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                    Place Order
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order Success Modal -->
+    <div id="order-success-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+        <div class="bg-dark-800 rounded-2xl w-full max-w-md p-6 text-center">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-green-500/20 flex items-center justify-center">
+                <svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold mb-2">Order Placed!</h2>
+            <p class="text-gray-400 mb-2">Your order has been received and is being prepared.</p>
+            <p class="text-lg font-semibold mb-6">Order ID: <span id="success-order-id" class="text-accent-orange">#0</span></p>
+            <button onclick="closeOrderSuccess()" class="w-full py-3 bg-gradient-to-r from-accent-orange to-accent-red rounded-lg font-semibold hover:shadow-lg hover:shadow-accent-orange/30 transition-all">
+                Continue Shopping
+            </button>
+        </div>
+    </div>
+
+    <!-- Order Tracker Modal -->
+    <div id="order-tracker-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+        <div class="bg-dark-800 rounded-2xl w-full max-w-md">
+            <div class="flex items-center justify-between p-4 border-b border-dark-600">
+                <h2 class="text-xl font-bold">Track Your Order</h2>
+                <button onclick="closeOrderTracker()" class="p-2 hover:bg-dark-600 rounded-lg transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="p-4">
+                <div class="flex gap-2 mb-4">
+                    <input type="number" id="track-order-id" 
+                        class="flex-1 px-4 py-3 bg-dark-700 border border-dark-500 rounded-lg focus:border-accent-orange focus:ring-1 focus:ring-accent-orange outline-none transition-colors"
+                        placeholder="Enter Order ID">
+                    <button onclick="trackOrder()" class="px-6 py-3 bg-accent-orange rounded-lg font-semibold hover:bg-accent-red transition-colors">
+                        Track
+                    </button>
+                </div>
+                
+                <div id="order-status-container" class="hidden">
+                    <div id="order-status-content" class="bg-dark-700 rounded-lg p-4">
+                        <!-- Order status will be displayed here -->
+                    </div>
+                </div>
+                
+                <div id="order-not-found" class="hidden text-center py-4">
+                    <svg class="w-12 h-12 mx-auto text-accent-red mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <p class="text-gray-400">Order not found</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Footer -->
+    <footer class="bg-dark-800 border-t border-dark-600 mt-12 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="flex items-center justify-center space-x-2 mb-4">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-accent-orange to-accent-red flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                    </svg>
+                </div>
+                <span class="text-lg font-bold">SAVORIA</span>
+            </div>
+            <p class="text-gray-500 text-sm">&copy; 2025 Savoria Restaurant. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==================== State Management ====================
+        const API_BASE = '/api';
+        let menuData = [];
+        let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+        // ==================== Utility Functions ====================
+        function formatPrice(price) {
+            return '$' + parseFloat(price).toFixed(2);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast flex items-center gap-2 px-4 py-3 rounded-lg ${
+                type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-accent-red' : 'bg-accent-orange'
+            } text-white font-medium shadow-lg`;
+            toast.innerHTML = `
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    ${type === 'success' 
+                        ? '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>'
+                        : '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'
+                    }
+                </svg>
+                ${message}
+            `;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ==================== Cart Functions ====================
+        function saveCart() {
+            localStorage.setItem('cart', JSON.stringify(cart));
+            updateCartUI();
+        }
+
+        function addToCart(product) {
+            const existing = cart.find(item => item.id === product.id);
+            if (existing) {
+                existing.quantity++;
+            } else {
+                cart.push({ ...product, quantity: 1 });
+            }
+            saveCart();
+            showToast(`${product.name} added to cart`);
+        }
+
+        function updateQuantity(productId, delta) {
+            const item = cart.find(item => item.id === productId);
+            if (item) {
+                item.quantity += delta;
+                if (item.quantity <= 0) {
+                    cart = cart.filter(i => i.id !== productId);
+                }
+                saveCart();
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => item.id !== productId);
+            saveCart();
+        }
+
+        function getCartTotal() {
+            return cart.reduce((sum, item) => sum + (parseFloat(item.price) * item.quantity), 0);
+        }
+
+        function updateCartUI() {
+            const countEl = document.getElementById('cart-count');
+            const itemsEl = document.getElementById('cart-items');
+            const emptyEl = document.getElementById('empty-cart');
+            const footerEl = document.getElementById('cart-footer');
+            const totalEl = document.getElementById('cart-total');
+
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            
+            // Update count badge
+            if (totalItems > 0) {
+                countEl.textContent = totalItems;
+                countEl.classList.remove('hidden');
+            } else {
+                countEl.classList.add('hidden');
+            }
+
+            // Update cart panel
+            if (cart.length === 0) {
+                itemsEl.classList.add('hidden');
+                emptyEl.classList.remove('hidden');
+                footerEl.classList.add('hidden');
+            } else {
+                itemsEl.classList.remove('hidden');
+                emptyEl.classList.add('hidden');
+                footerEl.classList.remove('hidden');
+                
+                itemsEl.innerHTML = cart.map(item => `
+                    <div class="flex gap-3 bg-dark-700 rounded-lg p-3">
+                        <img src="${item.image_url}" alt="${item.name}" 
+                            class="w-20 h-20 object-cover rounded-lg" 
+                            onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200'">
+                        <div class="flex-1">
+                            <h4 class="font-semibold">${item.name}</h4>
+                            <p class="text-accent-orange font-medium">${formatPrice(item.price)}</p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <button onclick="updateQuantity(${item.id}, -1)" 
+                                    class="w-7 h-7 bg-dark-600 rounded flex items-center justify-center hover:bg-dark-500 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                                    </svg>
+                                </button>
+                                <span class="font-medium w-8 text-center">${item.quantity}</span>
+                                <button onclick="updateQuantity(${item.id}, 1)" 
+                                    class="w-7 h-7 bg-dark-600 rounded flex items-center justify-center hover:bg-dark-500 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <button onclick="removeFromCart(${item.id})" 
+                            class="p-1 hover:text-accent-red transition-colors self-start">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                `).join('');
+                
+                totalEl.textContent = formatPrice(getCartTotal());
+            }
+        }
+
+        function toggleCart() {
+            const panel = document.getElementById('cart-panel');
+            const overlay = document.getElementById('cart-overlay');
+            
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                overlay.classList.remove('hidden');
+                setTimeout(() => panel.classList.remove('translate-x-full'), 10);
+            } else {
+                panel.classList.add('translate-x-full');
+                setTimeout(() => {
+                    panel.classList.add('hidden');
+                    overlay.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        // ==================== Checkout Functions ====================
+        function openCheckout() {
+            if (cart.length === 0) return;
+            toggleCart();
+            
+            const modal = document.getElementById('checkout-modal');
+            const itemsEl = document.getElementById('checkout-items');
+            const totalEl = document.getElementById('checkout-total');
+            
+            itemsEl.innerHTML = cart.map(item => `
+                <div class="flex justify-between">
+                    <span>${item.quantity}x ${item.name}</span>
+                    <span>${formatPrice(parseFloat(item.price) * item.quantity)}</span>
+                </div>
+            `).join('');
+            
+            totalEl.textContent = formatPrice(getCartTotal());
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCheckout() {
+            const modal = document.getElementById('checkout-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitOrder(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submit-order-btn');
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+            
+            const orderData = {
+                customer_name: document.getElementById('customer-name').value,
+                phone: document.getElementById('customer-phone').value,
+                address: document.getElementById('customer-address').value,
+                items: cart.map(item => ({
+                    product_id: item.id,
+                    quantity: item.quantity
+                }))
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderData)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to place order');
+                }
+                
+                const order = await response.json();
+                
+                // Clear cart and close checkout
+                cart = [];
+                saveCart();
+                closeCheckout();
+                document.getElementById('checkout-form').reset();
+                
+                // Show success modal
+                document.getElementById('success-order-id').textContent = '#' + order.id;
+                const successModal = document.getElementById('order-success-modal');
+                successModal.classList.remove('hidden');
+                successModal.classList.add('flex');
+                
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Place Order';
+            }
+        }
+
+        function closeOrderSuccess() {
+            const modal = document.getElementById('order-success-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== Order Tracking ====================
+        function openOrderTracker() {
+            const modal = document.getElementById('order-tracker-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('order-status-container').classList.add('hidden');
+            document.getElementById('order-not-found').classList.add('hidden');
+        }
+
+        function closeOrderTracker() {
+            const modal = document.getElementById('order-tracker-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function trackOrder() {
+            const orderId = document.getElementById('track-order-id').value;
+            if (!orderId) return;
+            
+            const statusContainer = document.getElementById('order-status-container');
+            const statusContent = document.getElementById('order-status-content');
+            const notFound = document.getElementById('order-not-found');
+            
+            statusContainer.classList.add('hidden');
+            notFound.classList.add('hidden');
+            
+            try {
+                const response = await fetch(`${API_BASE}/orders/${orderId}`);
+                
+                if (!response.ok) {
+                    notFound.classList.remove('hidden');
+                    return;
+                }
+                
+                const order = await response.json();
+                
+                const statusColors = {
+                    pending: 'status-pending',
+                    cooking: 'status-cooking',
+                    shipping: 'status-shipping',
+                    completed: 'status-completed'
+                };
+                
+                statusContent.innerHTML = `
+                    <div class="text-center mb-4">
+                        <span class="inline-block px-4 py-2 rounded-full text-sm font-bold ${statusColors[order.status]}">
+                            ${order.status.toUpperCase()}
+                        </span>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Order ID:</span>
+                            <span class="font-medium">#${order.id}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Customer:</span>
+                            <span class="font-medium">${order.customer_name}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Total:</span>
+                            <span class="font-medium text-accent-orange">${formatPrice(order.total_price)}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Placed:</span>
+                            <span class="font-medium">${new Date(order.created_at).toLocaleString()}</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-dark-500">
+                        <h4 class="font-semibold mb-2">Items</h4>
+                        <div class="space-y-1 text-sm text-gray-300">
+                            ${order.items.map(item => `
+                                <div class="flex justify-between">
+                                    <span>${item.quantity}x ${item.product ? item.product.name : 'Product'}</span>
+                                    <span>${formatPrice(parseFloat(item.price_at_time) * item.quantity)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                
+                statusContainer.classList.remove('hidden');
+                
+            } catch (error) {
+                notFound.classList.remove('hidden');
+            }
+        }
+
+        // ==================== Menu Loading ====================
+        async function loadMenu() {
+            const loading = document.getElementById('loading');
+            const content = document.getElementById('menu-content');
+            const error = document.getElementById('error-state');
+            const categoriesContainer = document.getElementById('categories-container');
+            
+            loading.classList.remove('hidden');
+            content.classList.add('hidden');
+            error.classList.add('hidden');
+            
+            try {
+                const response = await fetch(`${API_BASE}/menu`);
+                if (!response.ok) throw new Error('Failed to fetch menu');
+                
+                const data = await response.json();
+                menuData = data.categories;
+                
+                // Render category navigation
+                categoriesContainer.innerHTML = menuData.map((cat, index) => `
+                    <button onclick="scrollToCategory('${cat.slug}')" 
+                        data-category="${cat.slug}"
+                        class="category-btn whitespace-nowrap px-4 py-2 rounded-full bg-dark-600 text-gray-300 font-medium hover:bg-dark-500 transition-all ${index === 0 ? 'active' : ''}">
+                        ${cat.name}
+                    </button>
+                `).join('');
+                
+                // Render menu sections
+                content.innerHTML = menuData.map(cat => `
+                    <section id="category-${cat.slug}" class="scroll-mt-36">
+                        <h2 class="text-2xl md:text-3xl font-bold mb-6 flex items-center gap-3">
+                            <span class="w-1 h-8 bg-gradient-to-b from-accent-orange to-accent-red rounded-full"></span>
+                            ${cat.name}
+                        </h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            ${cat.products.map(product => `
+                                <article class="product-card bg-dark-700 rounded-xl overflow-hidden border border-dark-600">
+                                    <div class="relative h-48">
+                                        <img src="${product.image_url}" alt="${product.name}" 
+                                            class="w-full h-full object-cover"
+                                            onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400'">
+                                        ${product.calories ? `
+                                            <span class="absolute top-2 right-2 px-2 py-1 bg-dark-900/80 text-xs font-medium rounded-full">
+                                                ${product.calories} cal
+                                            </span>
+                                        ` : ''}
+                                    </div>
+                                    <div class="p-4">
+                                        <h3 class="font-bold text-lg mb-1">${product.name}</h3>
+                                        <p class="text-gray-400 text-sm mb-3 line-clamp-2">${product.description || ''}</p>
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xl font-bold text-accent-orange">${formatPrice(product.price)}</span>
+                                            <button onclick='addToCart(${JSON.stringify(product).replace(/'/g, "\\'")})'
+                                                class="add-btn px-4 py-2 bg-gradient-to-r from-accent-orange to-accent-red rounded-lg font-medium text-sm hover:shadow-lg hover:shadow-accent-orange/30">
+                                                Add to Cart
+                                            </button>
+                                        </div>
+                                    </div>
+                                </article>
+                            `).join('')}
+                        </div>
+                    </section>
+                `).join('');
+                
+                loading.classList.add('hidden');
+                content.classList.remove('hidden');
+                
+                // Setup intersection observer for category highlighting
+                setupCategoryObserver();
+                
+            } catch (err) {
+                console.error('Error loading menu:', err);
+                loading.classList.add('hidden');
+                error.classList.remove('hidden');
+            }
+        }
+
+        function scrollToCategory(slug) {
+            const element = document.getElementById(`category-${slug}`);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            // Update active state
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.category === slug) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        function setupCategoryObserver() {
+            const options = {
+                rootMargin: '-100px 0px -50% 0px',
+                threshold: 0
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const slug = entry.target.id.replace('category-', '');
+                        document.querySelectorAll('.category-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                            if (btn.dataset.category === slug) {
+                                btn.classList.add('active');
+                                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                            }
+                        });
+                    }
+                });
+            }, options);
+            
+            document.querySelectorAll('[id^="category-"]').forEach(section => {
+                observer.observe(section);
+            });
+        }
+
+        // ==================== Initialize ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMenu();
+            updateCartUI();
+            
+            // Form submission
+            document.getElementById('checkout-form').addEventListener('submit', submitOrder);
+        });
+    </script>
+</body>
+</html>
